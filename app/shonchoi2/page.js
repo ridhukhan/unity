@@ -6,11 +6,11 @@ import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
 import { useAppData } from "@/context/DataContext";
 
 export default function Shonchoi2() {
-  const { 
-    shonchoi2Data: members, 
-    setShonchoi2Data: setMembers, 
-    isLoading: loading, 
-    refetchAll 
+  const {
+    shonchoi2Data: members,
+    setShonchoi2Data: setMembers,
+    isLoading: loading,
+    refetchAll,
   } = useAppData();
 
   const [isAdmin, setIsAdmin] = useState(false);
@@ -29,16 +29,13 @@ export default function Shonchoi2() {
   const [searchQuery, setSearchQuery] = useState("");
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const memberRefs = useRef({});
+  const searchContainerRef = useRef(null);
 
   const checkAdminStatus = async () => {
     try {
       const res = await fetch("/api/me");
       const data = await res.json();
-      if (data.isAdmin) {
-        setIsAdmin(true);
-      } else {
-        setIsAdmin(false);
-      }
+      setIsAdmin(!!data.isAdmin);
     } catch (err) {
       setIsAdmin(false);
     }
@@ -46,6 +43,20 @@ export default function Shonchoi2() {
 
   useEffect(() => {
     checkAdminStatus();
+  }, []);
+
+  // বাইরে ক্লিক করলে সার্চ ড্রপডাউন বন্ধ করার জন্য
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (
+        searchContainerRef.current &&
+        !searchContainerRef.current.contains(event.target)
+      ) {
+        setIsDropdownOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
   // Search handling & Auto scroll functions
@@ -70,7 +81,7 @@ export default function Shonchoi2() {
     setIsDropdownOpen(false);
   };
 
-   // Drag and Drop Handler
+  // Drag and Drop Handler
   const handleOnDragEnd = async (result) => {
     if (!result.destination) return;
     if (result.destination.index === result.source.index) return;
@@ -98,7 +109,7 @@ export default function Shonchoi2() {
 
       if (data.success) {
         toast.success("ক্রম পরিবর্তন করা হয়েছে");
- refetchAll();
+        refetchAll();
       } else {
         toast.error("ক্রম আপডেট করতে সমস্যা হয়েছে: " + (data.error || ""));
         if (refetchAll) refetchAll(); // ব্যাকএন্ডে ফেইল করলে আগের ডাটা ফেরত আনবে
@@ -150,7 +161,7 @@ export default function Shonchoi2() {
       const data = await res.json();
       if (data.success) {
         toast.success("Member deleted successfully");
-        refetchAll(); // 🟢 [FIXED] Delete হওয়ার পর Context Refetch করা হয়েছে
+        refetchAll();
       } else {
         toast.error("Error: " + data.error);
       }
@@ -234,7 +245,7 @@ export default function Shonchoi2() {
           editingId ? "Update success" : "নতুন মেম্বার যুক্ত হয়েছে!"
         );
         setIsModalOpen(false);
-        refetchAll(); 
+        refetchAll();
       } else {
         toast.error("ত্রুটি: " + data.error);
       }
@@ -247,9 +258,12 @@ export default function Shonchoi2() {
   };
 
   return (
-    <div className="max-w-4xl mx-auto p-4 text-black pt-20">
-      {/* Fixed Search Bar & Top Navigation Header */}
-      <div className="fixed top-18 left-1/2 -translate-x-1/2 z-[1000] w-[200px] max-w-xs px-2 flex flex-col items-center">
+    <div className="max-w-4xl mx-auto p-4 text-black pt-17">
+      {/* ফিক্সড সার্চ বার (মোট জমা কার্ডের উপরে এবং সমান প্রস্থে) */}
+      <div
+        ref={searchContainerRef}
+        className="fixed top-17 left-1/2 -translate-x-1/2 z-[1000] w-full max-w-4xl px-4"
+      >
         <input
           type="text"
           value={searchQuery}
@@ -259,10 +273,10 @@ export default function Shonchoi2() {
           }}
           onFocus={() => setIsDropdownOpen(true)}
           placeholder="নাম দিয়ে সার্চ করুন..."
-          className="w-full border-2 bg-white font-bold text-black border-black rounded-lg shadow-md focus:outline-none focus:ring-2 focus:ring-yellow-600 text-base text-center p-1"
+          className="w-full border-2 bg-white font-bold text-black border-black rounded-lg p-1.5 shadow-md focus:outline-none focus:ring-2 focus:ring-yellow-600 text-base text-center"
         />
         {isDropdownOpen && filteredSuggestions.length > 0 && (
-          <div className="absolute left-0 right-0 mt-2 top-full bg-white border-2 border-black rounded-lg shadow-xl max-h-60 overflow-y-auto divide-y divide-gray-200 w-full">
+          <div className="mt-1 bg-white border-2 border-black rounded-lg shadow-xl max-h-60 overflow-y-auto divide-y divide-gray-200 w-full">
             {filteredSuggestions.map((m) => (
               <div
                 key={m._id}
@@ -273,18 +287,15 @@ export default function Shonchoi2() {
                 className="p-3 hover:bg-yellow-100 cursor-pointer font-semibold transition-colors flex justify-between items-center"
               >
                 <span>{m.name}</span>
-                <span className="text-xs text-gray-500">স্ক্রোল করুন</span>
+                <span className="text-xs text-gray-500">স্ক্রল করুন</span>
               </div>
             ))}
           </div>
         )}
       </div>
 
-      <nav className="font-bold bg-yellow-500 text-center text-3xl md:text-4xl rounded-lg shadow-md mt-6 p-2 border-2 border-black">
-        <h1>সঞ্চয় হিসাব</h1>
-      </nav>
-
-      <div className="text-center mt-4 text-xl md:text-2xl font-bold bg-white p-3 rounded-lg border-2 border-black shadow-sm">
+      {/* মোট জমা কার্ড */}
+      <div className="w-full text-center mt-12 text-xl md:text-2xl font-bold bg-yellow-500 p-3 rounded-lg border-2 border-black shadow-sm">
         <h1>
           মোট জমা:{" "}
           {loading ? (
@@ -325,7 +336,9 @@ export default function Shonchoi2() {
                 className="space-y-8 mt-6"
               >
                 {members.map((member, index) => {
-                  const currentTotal = calculateMemberTotal(member.transactions || []);
+                  const currentTotal = calculateMemberTotal(
+                    member.transactions || []
+                  );
                   return (
                     <Draggable
                       key={member._id}
@@ -337,18 +350,23 @@ export default function Shonchoi2() {
                         <div
                           ref={(el) => {
                             provided.innerRef(el);
-                            memberRefs.current[member._id] = el;
+                            if (el) memberRefs.current[member._id] = el;
                           }}
                           {...provided.draggableProps}
-                          className="w-full border-2 border-black bg-white rounded-lg overflow-x-auto shadow-md"
+                          className="w-full border-2 border-black bg-white rounded-lg overflow-x-auto shadow-md transition-all duration-300"
                         >
                           <table className="w-full border-collapse">
                             <thead>
                               <tr className="border-b-2 border-black bg-white">
-                                <th colSpan={4} className="border-b-2 border-black p-3 text-left">
+                                <th
+                                  colSpan={4}
+                                  className="border-b-2 border-black p-3 text-left"
+                                >
                                   <div className="flex justify-between items-center flex-wrap gap-2">
-                                    <span className="font-bold text-lg">নাম: {member.name}</span>
-                                    
+                                    <span className="font-bold text-lg">
+                                      নাম: {member.name}
+                                    </span>
+
                                     {isAdmin && (
                                       <div className="flex gap-2">
                                         <button
@@ -358,7 +376,9 @@ export default function Shonchoi2() {
                                           Edit
                                         </button>
                                         <button
-                                          onClick={() => handleDeleteMember(member._id)}
+                                          onClick={() =>
+                                            handleDeleteMember(member._id)
+                                          }
                                           className="bg-red-500 hover:bg-red-600 text-white font-bold text-xs md:text-sm px-3 py-1 rounded-md border border-black cursor-pointer shadow-sm"
                                         >
                                           Delete
@@ -370,25 +390,44 @@ export default function Shonchoi2() {
                               </tr>
 
                               <tr className="border-b-2 border-black bg-white">
-                                <th colSpan={4} className="border-b-2 border-black p-3 text-left whitespace-pre-wrap font-medium">
-                                  <span className="font-bold">বিবরণ:</span> {member.biboron}
+                                <th
+                                  colSpan={4}
+                                  className="border-b-2 border-black p-3 text-left whitespace-pre-wrap font-medium"
+                                >
+                                  <span className="font-bold">বিবরণ:</span>{" "}
+                                  {member.biboron}
                                 </th>
                               </tr>
 
                               <tr className="border-b-2 border-black bg-gray-100 text-center text-sm md:text-base">
-                                <th className="border-r-2 border-black p-2 w-1/4">তারিখ</th>
-                                <th className="border-r-2 border-black p-2 w-1/4">জমা</th>
-                                <th className="border-r-2 border-black p-2 w-1/4">উত্তোলন</th>
+                                <th className="border-r-2 border-black p-2 w-1/4">
+                                  তারিখ
+                                </th>
+                                <th className="border-r-2 border-black p-2 w-1/4">
+                                  জমা
+                                </th>
+                                <th className="border-r-2 border-black p-2 w-1/4">
+                                  উত্তোলন
+                                </th>
                                 <th className="p-2 w-1/4">Comments</th>
                               </tr>
                             </thead>
 
                             <tbody>
                               {(member.transactions || []).map((tx, idx) => (
-                                <tr key={idx} className="text-center text-sm md:text-base border-b border-black">
-                                  <td className="border-r-2 border-black p-2">{tx.date}</td>
-                                  <td className="border-r-2 border-black p-2">{tx.joma}</td>
-                                  <td className="border-r-2 border-black p-2">{tx.uttolon}</td>
+                                <tr
+                                  key={idx}
+                                  className="text-center text-sm md:text-base border-b border-black"
+                                >
+                                  <td className="border-r-2 border-black p-2">
+                                    {tx.date}
+                                  </td>
+                                  <td className="border-r-2 border-black p-2">
+                                    {tx.joma}
+                                  </td>
+                                  <td className="border-r-2 border-black p-2">
+                                    {tx.uttolon}
+                                  </td>
                                   <td className="p-2 whitespace-pre-wrap text-left md:text-center">
                                     {tx.comments}
                                   </td>
@@ -446,7 +485,9 @@ export default function Shonchoi2() {
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-2 z-50 overflow-y-auto">
           <div className="bg-white rounded-lg border-2 border-black w-full max-w-2xl p-5 my-8 max-h-[90vh] overflow-y-auto shadow-2xl">
             <h2 className="text-2xl font-bold text-center mb-4 border-b-2 border-black pb-2">
-              {editingId ? "মেম্বার তথ্য ও ট্রানজেকশন পরিবর্তন করুন" : "নতুন মেম্বার ও ট্রানজেকশন ফর্ম"}
+              {editingId
+                ? "মেম্বার তথ্য ও ট্রানজেকশন পরিবর্তন করুন"
+                : "নতুন মেম্বার ও ট্রানজেকশন ফর্ম"}
             </h2>
 
             <form onSubmit={handleSave} className="space-y-4">
@@ -496,7 +537,11 @@ export default function Shonchoi2() {
                             placeholder="1/9/2026"
                             value={tx.date}
                             onChange={(e) =>
-                              handleTransactionChange(index, "date", e.target.value)
+                              handleTransactionChange(
+                                index,
+                                "date",
+                                e.target.value
+                              )
                             }
                             className="w-full p-1.5 border border-gray-400 rounded text-center text-base"
                           />
@@ -509,7 +554,9 @@ export default function Shonchoi2() {
                               handleTransactionChange(
                                 index,
                                 "joma",
-                                e.target.value === "" ? null : Number(e.target.value)
+                                e.target.value === ""
+                                  ? null
+                                  : Number(e.target.value)
                               )
                             }
                             className="w-full p-1.5 border border-gray-400 rounded text-center text-base"
@@ -523,7 +570,9 @@ export default function Shonchoi2() {
                               handleTransactionChange(
                                 index,
                                 "uttolon",
-                                e.target.value === "" ? null : Number(e.target.value)
+                                e.target.value === ""
+                                  ? null
+                                  : Number(e.target.value)
                               )
                             }
                             className="w-full p-1.5 border border-gray-400 rounded text-center text-base"
