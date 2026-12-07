@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react"
 import { toast } from "sonner"
-
+import { FaFacebook, FaInstagram, FaWhatsapp } from "react-icons/fa"
 export default function HOME() {
   const [isAdmin, setIsAdmin] = useState(false)
   const [loading, setLoading] = useState(false)
